@@ -28,11 +28,14 @@ use OCP\Files\NotPermittedException;
 use OCP\Lock\ILockingProvider;
 use OCP\Lock\LockedException;
 use OCP\PreConditionNotMetException;
+use OCP\Util;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
 
 class GoogleDriveAPIService {
+
+	private const DEFAULT_DRIVE_IMPORT_BATCH_SIZE_MB = 500;
 
 	private const DOCUMENT_MIME_TYPES = [
 		'document' => 'application/vnd.google-apps.document',
@@ -191,7 +194,12 @@ class GoogleDriveAPIService {
 		$targetPath = $this->userConfig->getValueString($userId, APPLICATION::APP_ID, 'drive_output_dir', '/Google Drive', lazy:true);
 		$targetPath = $targetPath ?: '/Google Drive';
 		$targetSharedPath = $this->userConfig->getValueString($userId, APPLICATION::APP_ID, 'drive_shared_with_me_output_dir', '/Google Drive/Shared with me', lazy:true);
-		$downloadLimit = $this->userConfig->getValueInt($userId, APPLICATION::APP_ID, 'drive_imported_size', 0, lazy:true) + 500000000;
+		$driveImportBatchSize = $this->userConfig->getValueInt($userId, APPLICATION::APP_ID, 'drive_import_batch_size', self::DEFAULT_DRIVE_IMPORT_BATCH_SIZE_MB, lazy:true);
+		if ($driveImportBatchSize <= 0) {
+			$driveImportBatchSize = self::DEFAULT_DRIVE_IMPORT_BATCH_SIZE_MB;
+		}
+		$downloadLimit = $this->userConfig->getValueInt($userId, APPLICATION::APP_ID, 'drive_imported_size', 0, lazy:true)
+			+ (int) Util::computerFileSize(sprintf('%d MB', $driveImportBatchSize));
 		$targetSharedPath = $targetSharedPath ?: '/Google Drive/Shared with me';
 
 		// check if target paths are suitable
@@ -204,7 +212,7 @@ class GoogleDriveAPIService {
 			? []
 			: json_decode($directoryProgressStr, true);
 		try {
-			// import by batch of 500 Mb
+			// import by batch
 			$result = $this->importFiles(
 				$userId, $targetPath, $targetSharedPath,
 				$downloadLimit, $directoryProgress
