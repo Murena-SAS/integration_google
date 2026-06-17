@@ -17,6 +17,7 @@ use Exception;
 use OCA\Google\AppInfo\Application;
 use OCA\Google\BackgroundJob\ImportDriveJob;
 use OCA\Google\Service\Utils\FileUtils;
+use OCP\AppFramework\Services\IAppConfig;
 use OCP\BackgroundJob\IJobList;
 use OCP\Config\IUserConfig;
 use OCP\Files\File;
@@ -35,8 +36,6 @@ use Throwable;
 
 class GoogleDriveAPIService {
 
-	private const DEFAULT_DRIVE_IMPORT_BATCH_SIZE_MB = 500;
-
 	private const DOCUMENT_MIME_TYPES = [
 		'document' => 'application/vnd.google-apps.document',
 		'spreadsheet' => 'application/vnd.google-apps.spreadsheet',
@@ -50,6 +49,7 @@ class GoogleDriveAPIService {
 	public function __construct(
 		string $appName,
 		private LoggerInterface $logger,
+		private IAppConfig $appConfig,
 		private IUserConfig $userConfig,
 		private IRootFolder $root,
 		private IJobList $jobList,
@@ -194,12 +194,12 @@ class GoogleDriveAPIService {
 		$targetPath = $this->userConfig->getValueString($userId, APPLICATION::APP_ID, 'drive_output_dir', '/Google Drive', lazy:true);
 		$targetPath = $targetPath ?: '/Google Drive';
 		$targetSharedPath = $this->userConfig->getValueString($userId, APPLICATION::APP_ID, 'drive_shared_with_me_output_dir', '/Google Drive/Shared with me', lazy:true);
-		$driveImportBatchSize = $this->userConfig->getValueInt($userId, APPLICATION::APP_ID, 'drive_import_batch_size', self::DEFAULT_DRIVE_IMPORT_BATCH_SIZE_MB, lazy:true);
+		$driveImportBatchSize = (int)$this->appConfig->getAppValueString('drive_import_batch_size', (string)Application::DEFAULT_DRIVE_IMPORT_BATCH_SIZE_MB, lazy:true);
 		if ($driveImportBatchSize <= 0) {
-			$driveImportBatchSize = self::DEFAULT_DRIVE_IMPORT_BATCH_SIZE_MB;
+			$driveImportBatchSize = Application::DEFAULT_DRIVE_IMPORT_BATCH_SIZE_MB;
 		}
 		$downloadLimit = $this->userConfig->getValueInt($userId, APPLICATION::APP_ID, 'drive_imported_size', 0, lazy:true)
-			+ (int) Util::computerFileSize(sprintf('%d MB', $driveImportBatchSize));
+			+ (int)Util::computerFileSize(sprintf('%d MB', $driveImportBatchSize));
 		$targetSharedPath = $targetSharedPath ?: '/Google Drive/Shared with me';
 
 		// check if target paths are suitable

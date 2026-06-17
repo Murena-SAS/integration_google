@@ -21,6 +21,7 @@ class Application extends App implements IBootstrap {
 	public const APP_ID = 'integration_google';
 	// consider that a job is not running anymore after N seconds
 	public const IMPORT_JOB_TIMEOUT = 3600;
+	public const DEFAULT_DRIVE_IMPORT_BATCH_SIZE_MB = 500;
 
 	public function __construct(array $urlParams = []) {
 		parent::__construct(self::APP_ID, $urlParams);

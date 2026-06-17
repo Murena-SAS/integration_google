@@ -61,6 +61,19 @@
 				@update:model-value="onUsePopupChanged">
 				{{ t('integration_google', 'Use a pop-up to authenticate') }}
 			</NcCheckboxRadioSwitch>
+			<div class="line">
+				<label for="drive-import-batch-size">
+					<InformationOutlineIcon />
+					{{ t('integration_google', 'Drive import batch size in megabytes (default: 500 MB)') }}
+				</label>
+				<input id="drive-import-batch-size"
+					v-model.number="state.drive_import_batch_size"
+					type="number"
+					min="1"
+					step="1"
+					placeholder="500"
+					@change="onDriveImportBatchSizeChanged">
+			</div>
 		</div>
 	</div>
 </template>
@@ -106,6 +119,14 @@ export default {
 	methods: {
 		async onUsePopupChanged(newValue) {
 			this.saveOptions({ use_popup: newValue ? '1' : '0' })
+		},
+		onDriveImportBatchSizeChanged() {
+			const batchSize = parseInt(this.state.drive_import_batch_size, 10)
+			this.state.drive_import_batch_size = batchSize
+			if (!Number.isFinite(batchSize) || batchSize <= 0) {
+				this.state.drive_import_batch_size = 500
+			}
+			this.saveOptions({ drive_import_batch_size: this.state.drive_import_batch_size.toString() })
 		},
 		onInput() {
 			const that = this
@@ -164,7 +185,8 @@ export default {
 				margin-right: 8px;
 			}
 		}
-		input[type=password] {
+		input[type=password],
+		input[type=number] {
 			width: 250px;
 		}
 	}

@@ -23,11 +23,16 @@ class Admin implements ISettings {
 		$clientID = $this->appConfig->getAppValueString('client_id', lazy: true);
 		$clientSecret = $this->appConfig->getAppValueString('client_secret', lazy: true);
 		$usePopup = $this->appConfig->getAppValueString('use_popup', '0', lazy: true);
+		$driveImportBatchSize = $this->appConfig->getAppValueString('drive_import_batch_size', (string)Application::DEFAULT_DRIVE_IMPORT_BATCH_SIZE_MB, lazy: true);
+		if ((int)$driveImportBatchSize <= 0) {
+			$driveImportBatchSize = (string)Application::DEFAULT_DRIVE_IMPORT_BATCH_SIZE_MB;
+		}
 
 		$adminConfig = [
 			'client_id' => $clientID,
 			'client_secret' => $clientSecret === '' ? $clientSecret : 'dummySecret',
 			'use_popup' => ($usePopup === '1'),
+			'drive_import_batch_size' => $driveImportBatchSize,
 		];
 		$this->initialStateService->provideInitialState('admin-config', $adminConfig);
 		return new TemplateResponse(Application::APP_ID, 'adminSettings');
